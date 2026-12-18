@@ -1,4 +1,6 @@
-const CACHE_NAME = 'cube-pilot-v1';
+
+const CACHE_NAME = 'cube-pilot-v2';
+const CACHE_PREFIX = 'cube-pilot-';
 
 const PRECACHE_URLS = [
   '/',
@@ -9,78 +11,118 @@ const PRECACHE_URLS = [
   '/icons/icon-192x192.png',
   '/icons/icon-512x512.png',
   '/icons/icon-maskable-512x512.png',
-  '/icons/apple-touch-icon.png',
+  '/icons/apple-touch-icon.png'
 ];
 
+// INSTALL
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
-      .then(() => self.skipWaiting()),
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+
+      // Cache available resources without failing the entire installation
+      await Promise.allSettled(
+        PRECACHE_URLS.map(async (url) => {
+          const response = await fetch(url);
+
+          if (response.ok) {
+            await cache.put(url, response);
+          }
+        })
+      );
+
+      await self.skipWaiting();
+    })()
   );
 });
 
+// ACTIVATE
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((key) => key !== CACHE_NAME)
-            .map((key) => caches.delete(key)),
-        ),
-      )
-      .then(() => self.clients.claim()),
+    (async () => {
+      const keys = await caches.keys();
+
+      await Promise.all(
+        keys
+          .filter(
+            (key) =>
+              key.startsWith(CACHE_PREFIX) &&
+              key !== CACHE_NAME
+          )
+          .map((key) => caches.delete(key))
+      );
+
+      await self.clients.claim();
+    })()
   );
 });
 
+// FETCH
 self.addEventListener('fetch', (event) => {
-  const { request } = event;
+  const request = event.request;
+
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
+
+  // Handle only same-origin requests
   if (url.origin !== self.location.origin) return;
 
-  // Never cache backend API endpoints
-  if (url.pathname.startsWith('/api/')) {
-    return;
-  }
+  // Never cache backend API responses
+  if (url.pathname.startsWith('/api/')) return;
 
-  // Network-first for HTML navigation so deployed updates arrive cleanly
+  // NETWORK FIRST FOR PAGE NAVIGATION
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
-        .then((response) => {
+      (async () => {
+        try {
+          const response = await fetch(request);
+
           if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+            const cache = await caches.open(CACHE_NAME);
+            await cache.put(request, response.clone());
           }
+
           return response;
-        })
-        .catch(async () => {
-          const cached = await caches.match(request);
-          return cached || (await caches.match('/index.html')) || Response.error();
-        }),
+        } catch (error) {
+          return (
+            await caches.match(request) ||
+            await caches.match('/index.html') ||
+            Response.error()
+          );
+        }
+      })()
     );
+
     return;
   }
 
-  // Stale-while-revalidate for static assets (JS, CSS, icons, fonts)
+  // CACHE FIRST + BACKGROUND UPDATE FOR STATIC ASSETS
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const networkFetch = fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
+    (async () => {
+      const cachedResponse = await caches.match(request);
 
-      return cached || networkFetch;
-    }),
+      const updatePromise = (async () => {
+        try {
+          const response = await fetch(request);
+
+          if (response.ok && response.type === 'basic') {
+            const cache = await caches.open(CACHE_NAME);
+            await cache.put(request, response.clone());
+          }
+
+          return response;
+        } catch (error) {
+          return null;
+        }
+      })();
+
+      if (cachedResponse) {
+        event.waitUntil(updatePromise);
+        return cachedResponse;
+      }
+
+      return (await updatePromise) || Response.error();
+    })()
   );
 });
