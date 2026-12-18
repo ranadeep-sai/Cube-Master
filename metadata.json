@@ -1,0 +1,6 @@
+{
+  "name": "Cube Pilot",
+  "description": "AI-powered 3D Rubik's Cube scanner, validator, and step-by-step Kociemba solver.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
