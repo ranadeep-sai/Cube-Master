@@ -27,6 +27,7 @@ import { CubeVerificationStage } from './components/CubeVerificationStage';
 import { SolverGuideStage } from './components/SolverGuideStage';
 import { BeginnerGuideView } from './components/BeginnerGuideModal';
 import { HistoryPanel } from './components/HistoryPanel';
+import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
 
 type ActiveTab = 'scan' | 'verify' | 'guide' | 'notation' | 'history';
 
@@ -445,13 +446,15 @@ export default function App() {
             </button>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <div className="hidden sm:flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
               <span>Standard Orientation:</span>
               <span className="font-medium text-slate-700 dark:text-slate-300">
                 {CUBE_COLOR_META.W.name} Top · {CUBE_COLOR_META.G.name} Front
               </span>
             </div>
+
+            <PWAInstallButton />
 
             <button
               type="button"
@@ -548,10 +551,14 @@ export default function App() {
       {/* Quiet Footer */}
       <footer className="border-t border-slate-200 dark:border-slate-800 py-5 px-4 sm:px-6 text-xs text-slate-500 dark:text-slate-400">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>Cube Pilot · 3D Rubik&apos;s Cube Computer Vision &amp; Kociemba Solver</span>
+          <div className="flex items-center gap-2">
+            <img src="/icon.svg" alt="Cube Pilot icon" className="w-5 h-5 rounded" />
+            <span>Cube Pilot · 3D Rubik&apos;s Cube Computer Vision &amp; Kociemba Solver</span>
+          </div>
           <span>Hold White on Top and Green in Front to match the 3D guide</span>
         </div>
       </footer>
+      <OfflineIndicator />
     </div>
   );
 }
