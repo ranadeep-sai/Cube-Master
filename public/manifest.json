@@ -1,3 +1,4 @@
+
 {
   "id": "/",
   "name": "Cube Pilot",
@@ -6,6 +7,7 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "orientation": "any",
   "theme_color": "#0B0F17",
   "background_color": "#0B0F17",
   "icons": [
